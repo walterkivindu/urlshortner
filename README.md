@@ -11,8 +11,9 @@ flowchart TD
     C --> D[ShortCodeGenerator]
     C --> E[ShortUrlRepository]
     E --> F[(PostgreSQL)]
+    H[Flyway migration] --> F
     B --> G[ApiExceptionHandler]
-    H[OpenApiConfig and controller annotations] --> I[Generated OpenAPI documentation]
+    I[OpenApiConfig and controller annotations] --> J[Generated OpenAPI documentation]
 ```
 
 ```text
@@ -20,14 +21,17 @@ src/
 ├── main/
 │   ├── java/com/example/urlshortner/
 │   │   ├── UrlshortnerApplication.java   # Spring Boot entry point
+│   │   ├── config/
+│   │   │   └── OpenApiConfig.java        # OpenAPI metadata
 │   │   └── url/
 │   │       ├── UrlController.java        # HTTP endpoints and redirects
 │   │       ├── ShortUrlService.java      # URL validation and business logic
 │   │       ├── ShortUrlRepository.java   # Spring Data JPA repository
 │   │       ├── ShortUrl.java             # JPA entity
 │   │       └── ...                       # DTOs, errors, code generator
-│   │   └── config/OpenApiConfig.java     # OpenAPI metadata
-│   └── resources/application.yaml         # PostgreSQL and Swagger configuration
+│   └── resources/
+│       ├── application.yaml               # PostgreSQL, Flyway, and Swagger configuration
+│       └── db/migration/                  # Versioned Flyway SQL migrations
 └── test/                                  # Service and MVC tests
 ```
 
@@ -60,8 +64,10 @@ sequenceDiagram
 | Spring Web MVC | REST endpoints and HTTP redirects |
 | Spring Data JPA | Repository-based persistence |
 | PostgreSQL JDBC driver | PostgreSQL database connectivity |
+| Flyway PostgreSQL | Versioned database schema migrations |
+| Springdoc OpenAPI | Java-generated OpenAPI documents and Swagger UI |
 | Spring Validation | Request validation |
-| JUnit, Mockito, MockMvc | Unit, web-layer, and contract tests |
+| JUnit, Mockito, MockMvc | Unit and web-layer tests |
 
 ## Prerequisites and configuration
 
@@ -81,6 +87,8 @@ Create the local database before starting the service:
 ```sql
 CREATE DATABASE urlshortner;
 ```
+
+Flyway runs `db/migration/V1__create_short_urls.sql` when the application starts. Hibernate is configured to validate that migrated schema rather than create or update it.
 
 ## Basic commands
 
@@ -124,12 +132,13 @@ git push -u origin <branch-name>
 
 ## URLs
 
-With the application running locally:
+With the application running locally on the configured port (`8095`):
 
 | Resource | URL |
 | --- | --- |
 | Service | `http://localhost:8095` |
-| Swagger UI | `http://localhost:8095/api/docs` |
+| Swagger UI | `http://localhost:8095/api/swagger-ui/index.html` |
+| Swagger UI shortcut | `http://localhost:8095/api/docs` (redirects to Swagger UI) |
 | OpenAPI JSON | `http://localhost:8095/api/openapi` |
 | OpenAPI YAML | `http://localhost:8095/api/openapi.yaml` |
 
@@ -207,3 +216,5 @@ All application errors return JSON using this structure:
 | `404` | `Not Found` | No mapping exists for the supplied code | `No URL exists for short code: missing` |
 
 Swagger UI and the OpenAPI JSON/YAML documents are generated from the Java configuration and endpoint annotations. Use the [OpenAPI YAML document](http://localhost:8095/api/openapi.yaml) for tooling.
+
+The generated OpenAPI server uses the request host and port, so it adapts when the service is deployed behind a different hostname, port, or reverse proxy.
