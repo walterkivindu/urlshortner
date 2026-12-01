@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Instant;
+import com.example.urlshortner.security.JwtService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -23,6 +24,9 @@ class UrlControllerTest {
 
     @MockitoBean
     private ShortUrlService shortUrlService;
+
+    @MockitoBean
+    private JwtService jwtService;
 
     @Test
     void createsShortUrl() throws Exception {

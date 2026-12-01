@@ -22,10 +22,12 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest({UrlController.class, UserController.class})
-@Import({SecurityConfig.class, DatabaseUserDetailsService.class})
+@Import({SecurityConfig.class, DatabaseUserDetailsService.class, JwtService.class, JwtAuthenticationFilter.class})
+@TestPropertySource(properties = "app.security.jwt.secret-base64=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")
 class SecurityConfigurationTest {
 
     @Autowired
@@ -50,6 +52,18 @@ class SecurityConfigurationTest {
 
         mockMvc.perform(get("/api/urls/abc1234"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void permitsSwaggerDocumentationWithoutAuthentication() throws Exception {
+        mockMvc.perform(get("/api/openapi"))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/api/swagger-ui/index.html"))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/api/openapi/swagger-config"))
+                .andExpect(status().isNotFound());
     }
 
     @Test

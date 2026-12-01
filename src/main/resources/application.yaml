@@ -18,6 +18,9 @@ app:
     bootstrap:
       username: ${BOOTSTRAP_ADMIN_USERNAME:bootstrap-admin}
       password: ${BOOTSTRAP_ADMIN_PASSWORD:changeit}
+    jwt:
+      secret-base64: ${JWT_SECRET_BASE64:}
+      expiration-minutes: ${JWT_EXPIRATION_MINUTES:60}
 springdoc:
   api-docs:
     path: /api/openapi

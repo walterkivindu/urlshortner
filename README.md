@@ -23,6 +23,8 @@ src/
 │   │   ├── UrlshortnerApplication.java   # Spring Boot entry point
 │   │   ├── config/
 │   │   │   └── OpenApiConfig.java        # OpenAPI metadata
+│   │   ├── security/                      # HTTP Basic and bootstrap authentication
+│   │   ├── user/                          # Database-backed administrator accounts
 │   │   └── url/
 │   │       ├── UrlController.java        # HTTP endpoints and redirects
 │   │       ├── ShortUrlService.java      # URL validation and business logic
@@ -63,8 +65,9 @@ sequenceDiagram
 | Spring Boot | Application runtime and configuration |
 | Spring Web MVC | REST endpoints and HTTP redirects |
 | Spring Data JPA | Repository-based persistence |
+| Spring Security | HTTP Basic authentication and authorization |
 | PostgreSQL JDBC driver | PostgreSQL database connectivity |
-| Flyway PostgreSQL | Versioned database schema migrations |
+| Flyway | Versioned database schema migrations and legacy-schema baselining |
 | Springdoc OpenAPI | Java-generated OpenAPI documents and Swagger UI |
 | Spring Validation | Request validation |
 | JUnit, Mockito, MockMvc | Unit and web-layer tests |
@@ -81,6 +84,10 @@ The application reads these environment variables. Local defaults are provided f
 | `DB_URL` | `jdbc:postgresql://localhost:5432/urlshortner` | JDBC connection URL |
 | `DB_USERNAME` | `postgres` | Database user |
 | `DB_PASSWORD` | `postgres` | Database password |
+| `BOOTSTRAP_ADMIN_USERNAME` | `bootstrap-admin` | Temporary administrator username, available only before a real user exists |
+| `BOOTSTRAP_ADMIN_PASSWORD` | `changeit` | Temporary administrator password; override outside local development |
+| `JWT_SECRET_BASE64` | none | Required Base64-encoded signing key for access tokens; use at least 32 random bytes |
+| `JWT_EXPIRATION_MINUTES` | `60` | Access-token lifetime in minutes |
 
 Create the local database before starting the service:
 
@@ -88,7 +95,50 @@ Create the local database before starting the service:
 CREATE DATABASE urlshortner;
 ```
 
-Flyway runs `db/migration/V1__create_short_urls.sql` when the application starts. Hibernate is configured to validate that migrated schema rather than create or update it.
+Flyway owns the schema. It baselines an existing pre-Flyway URL-shortener database at version 1, then applies `V2__create_users.sql` to create administrator accounts. New databases run `V1__create_short_urls.sql` followed by V2. Hibernate validates the migrated schema rather than creating or updating it.
+
+## Authentication and first administrator
+
+The redirect route, `GET /{shortCode}`, is public. Swagger UI (`/api/docs`), OpenAPI documents, and `POST /api/auth/login` are also public so clients can discover the API and obtain an access token. Other application endpoints require authentication.
+
+Set a Base64-encoded JWT signing key before starting the application. This command generates a suitable key for the current PowerShell session:
+
+```powershell
+$bytes = New-Object byte[] 32
+[Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+$env:JWT_SECRET_BASE64 = [Convert]::ToBase64String($bytes)
+```
+
+On an empty `app_users` table, log in with the bootstrap credentials to obtain an access token:
+
+```http
+POST /api/auth/login HTTP/1.1
+Host: localhost:8095
+Content-Type: application/json
+
+{
+  "username": "bootstrap-admin",
+  "password": "changeit"
+}
+```
+
+The response includes `accessToken`, `tokenType`, and `expiresAt`. In Swagger UI, click **Authorize**, paste only the `accessToken` value into the `bearerAuth` field, then call protected endpoints. Swagger automatically adds the `Authorization: Bearer <token>` header.
+
+Use that token to create the first administrator:
+
+```http
+POST /api/users HTTP/1.1
+Host: localhost:8095
+Authorization: Bearer <accessToken>
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "use-a-strong-password"
+}
+```
+
+The password must be 12–128 characters and is stored using BCrypt. As soon as any real user exists, the bootstrap credentials are disabled; log in as a database-backed administrator thereafter. Set both `BOOTSTRAP_ADMIN_PASSWORD` and `JWT_SECRET_BASE64` before deploying.
 
 ## Basic commands
 
@@ -111,6 +161,15 @@ Set PostgreSQL credentials for the current PowerShell session when the defaults 
 $env:DB_URL = "jdbc:postgresql://localhost:5432/urlshortner"
 $env:DB_USERNAME = "postgres"
 $env:DB_PASSWORD = "replace-with-your-password"
+$env:JWT_SECRET_BASE64 = "replace-with-a-base64-encoded-32-byte-secret"
+.\gradlew.bat bootRun
+```
+
+Set a non-default bootstrap password before starting a shared environment:
+
+```powershell
+$env:BOOTSTRAP_ADMIN_USERNAME = "bootstrap-admin"
+$env:BOOTSTRAP_ADMIN_PASSWORD = "replace-with-a-strong-secret"
 .\gradlew.bat bootRun
 ```
 
@@ -144,11 +203,14 @@ With the application running locally on the configured port (`8095`):
 
 ## Sample requests and responses
 
+Protected API requests require a bearer token. Log in through `POST /api/auth/login`, then use its `accessToken` in the examples below.
+
 ### Create a short URL
 
 ```http
 POST /api/urls HTTP/1.1
 Host: localhost:8095
+Authorization: Bearer <accessToken>
 Content-Type: application/json
 
 {
@@ -174,6 +236,7 @@ Content-Type: application/json
 ```http
 GET /api/urls/abc1234 HTTP/1.1
 Host: localhost:8095
+Authorization: Bearer <accessToken>
 ```
 
 ```json
