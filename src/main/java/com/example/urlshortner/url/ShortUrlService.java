@@ -3,6 +3,7 @@ package com.example.urlshortner.url;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Instant;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
@@ -15,6 +16,7 @@ public class ShortUrlService {
     private final ShortCodeGenerator shortCodeGenerator;
     private final Clock clock;
 
+    @Autowired
     public ShortUrlService(ShortUrlRepository repository, ShortCodeGenerator shortCodeGenerator) {
         this(repository, shortCodeGenerator, Clock.systemUTC());
     }
