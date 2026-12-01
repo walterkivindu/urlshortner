@@ -1,6 +1,7 @@
 package com.example.urlshortner.user;
 
 import java.time.Instant;
+import java.util.List;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -24,5 +25,14 @@ public class UserService {
 
         return userRepository.save(new AppUser(
                 request.username(), passwordEncoder.encode(request.password()), ADMIN_ROLE, Instant.now()));
+    }
+
+    public List<AppUser> findAll() {
+        return userRepository.findAll();
+    }
+
+    public AppUser findByUsername(String username) {
+        return userRepository.findByUsername(username)
+                .orElseThrow(() -> new UserNotFoundException(username));
     }
 }

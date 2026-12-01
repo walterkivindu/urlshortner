@@ -42,6 +42,10 @@ public class AppUser {
         return username;
     }
 
+    public Long getId() {
+        return id;
+    }
+
     public String getPasswordHash() {
         return passwordHash;
     }

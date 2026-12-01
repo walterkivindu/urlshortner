@@ -140,6 +140,18 @@ Content-Type: application/json
 
 The password must be 12–128 characters and is stored using BCrypt. As soon as any real user exists, the bootstrap credentials are disabled; log in as a database-backed administrator thereafter. Set both `BOOTSTRAP_ADMIN_PASSWORD` and `JWT_SECRET_BASE64` before deploying.
 
+## User administration
+
+Administrator tokens can manage and inspect user profiles. Password hashes are never returned by these endpoints.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/users` | Create an administrator account |
+| `GET` | `/api/users` | List user IDs, usernames, roles, and creation times |
+| `GET` | `/api/users/{username}` | Get one user's non-sensitive profile |
+
+For example, after authorizing Swagger with an administrator token, call `GET /api/users` to list accounts or `GET /api/users/admin` to inspect the `admin` account.
+
 ## Basic commands
 
 ### Java and Gradle

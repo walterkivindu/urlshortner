@@ -6,6 +6,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import com.example.urlshortner.url.ShortUrl;
 import com.example.urlshortner.url.ShortUrlService;
@@ -15,6 +16,7 @@ import com.example.urlshortner.user.UserRepository;
 import com.example.urlshortner.user.UserService;
 import com.example.urlshortner.user.AppUser;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -102,5 +104,22 @@ class SecurityConfigurationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"admin\",\"password\":\"a-secure-password\"}"))
                 .andExpect(status().isCreated());
+    }
+
+    @Test
+    void administratorCanListAndInspectUsers() throws Exception {
+        AppUser admin = new AppUser("admin", "ignored", "ADMIN", Instant.now());
+        when(userRepository.findByUsername("bootstrap-admin")).thenReturn(Optional.empty());
+        when(userRepository.count()).thenReturn(0L);
+        when(userService.findAll()).thenReturn(List.of(admin));
+        when(userService.findByUsername("admin")).thenReturn(admin);
+
+        mockMvc.perform(get("/api/users").with(httpBasic("bootstrap-admin", "changeit")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].username").value("admin"));
+
+        mockMvc.perform(get("/api/users/admin").with(httpBasic("bootstrap-admin", "changeit")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("admin"));
     }
 }
