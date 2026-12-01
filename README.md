@@ -2,6 +2,8 @@
 
 A minimal Spring Boot service that creates short links, stores mappings in PostgreSQL, and redirects a short code to its original HTTP or HTTPS URL.
 
+The companion frontend is available in the [URL Shortener Portal repository](https://github.com/walterkivindu/urlshortnerportal).
+
 ## Project structure
 
 ```mermaid
