@@ -9,5 +9,10 @@ spring:
     hibernate:
       ddl-auto: update
     open-in-view: false
+springdoc:
+  api-docs:
+    path: /api/openapi
+  swagger-ui:
+    path: /api/docs
 server:
   port: 8095

@@ -1,5 +1,6 @@
 package com.example.urlshortner.url;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -25,6 +26,11 @@ public class ApiExceptionHandler {
                 .body(new ApiError(Instant.now(), status.value(), status.getReasonPhrase(), message));
     }
 
-    public record ApiError(Instant timestamp, int status, String error, String message) {
+    @Schema(description = "Standard API error response")
+    public record ApiError(
+            @Schema(format = "date-time") Instant timestamp,
+            @Schema(example = "404") int status,
+            @Schema(example = "Not Found") String error,
+            @Schema(example = "No URL exists for short code: missing") String message) {
     }
 }
