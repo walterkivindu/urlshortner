@@ -11,6 +11,11 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+app:
+  security:
+    bootstrap:
+      username: ${BOOTSTRAP_ADMIN_USERNAME:bootstrap-admin}
+      password: ${BOOTSTRAP_ADMIN_PASSWORD:changeit}
 springdoc:
   api-docs:
     path: /api/openapi
